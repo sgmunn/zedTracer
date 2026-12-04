@@ -3877,6 +3877,7 @@ impl Sidebar {
                         self.apply_terminal_rename(terminal_id, new_title, cx);
                     }
                     RenameTarget::QueryThread(query_thread_id) => {
+                        let new_title = title_editor.read(cx).text(cx).into();
                         self.apply_query_thread_rename(query_thread_id, new_title, cx);
                     }
                 }
