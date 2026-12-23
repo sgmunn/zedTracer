@@ -35,7 +35,7 @@ multi_buffer.workspace = true
 paths.workspace = true
 picker.workspace = true
 project.workspace = true
-resvg.workspace = true
+resvg = { version = "0.51", default-features = false, features = ["system-fonts"] }
 rope.workspace = true
 schemars.workspace = true
 serde.workspace = true
@@ -63,3 +63,7 @@ fs = { workspace = true, features = ["test-support"] }
 settings = { workspace = true, features = ["test-support"] }
 theme_settings.workspace = true
 tempfile.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-app-kit = { workspace = true, features = ["NSPasteboard"] }
+objc2-foundation = { workspace = true, features = ["NSData"] }

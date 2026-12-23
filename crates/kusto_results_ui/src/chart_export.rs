@@ -1,7 +1,7 @@
 //! Copying a chart as a picture (CXP-1): the scene is written as SVG, drawn by resvg and put on
 //! the clipboard as a PNG.
 
-use std::sync::{Arc, LazyLock};
+use std::sync::LazyLock;
 
 use anyhow::{Context as _, Result, bail};
 use gpui::{App, Hsla, Rgba};
@@ -19,19 +19,22 @@ pub(crate) const SCALE: f32 = 2.0;
 /// The most pixels along a side, so that a huge chart cannot ask for gigabytes.
 const MAXIMUM_SIDE: u32 = 8192;
 
-static FONTS: LazyLock<Arc<usvg::fontdb::Database>> = LazyLock::new(|| {
-    let mut database = usvg::fontdb::Database::new();
-    database.load_system_fonts();
-    Arc::new(database)
+static FONTS: LazyLock<usvg::FontdbResolver> = LazyLock::new(|| {
+    usvg::FontdbResolver::new(|| {
+        let mut database = usvg::fontdb::Database::new();
+        database.load_system_fonts();
+        database
+    })
 });
 
 /// Draws an SVG and encodes it as a PNG.
 pub(crate) fn render_png(svg: &str, scale: f32) -> Result<Vec<u8>> {
-    let options = usvg::Options {
-        fontdb: FONTS.clone(),
+    let resolvers = usvg::Resolvers {
+        font: &*FONTS,
         ..Default::default()
     };
-    let tree = usvg::Tree::from_str(svg, &options).context("the chart picture is not valid")?;
+    let tree = usvg::Tree::from_str(svg, &usvg::Options::default(), &resolvers)
+        .context("the chart picture is not valid")?;
     let size = tree.size();
     let width = (size.width() * scale).ceil() as u32;
     let height = (size.height() * scale).ceil() as u32;

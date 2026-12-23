@@ -341,6 +341,12 @@ fn ask(
     });
 }
 
+#[cfg(target_os = "macos")]
+fn add_html(pasteboard: &objc2_app_kit::NSPasteboard, html: &str) -> bool {
+    let data = objc2_foundation::NSData::with_bytes(html.as_bytes());
+    pasteboard.setData_forType(Some(&data), unsafe { objc2_app_kit::NSPasteboardTypeHTML })
+}
+
 fn copy(
     workspace: &mut Workspace,
     draft: &Draft,
@@ -348,9 +354,13 @@ fn copy(
     cx: &mut Context<Workspace>,
 ) {
     let text = draft.text(choice);
-    match draft.html(choice) {
-        Some(html) => cx.write_text_and_html_to_clipboard(text, html),
-        None => cx.write_to_clipboard(ClipboardItem::new_string(text)),
+    cx.write_to_clipboard(ClipboardItem::new_string(text));
+    // GPUI tests use an in-memory clipboard and must leave the system pasteboard alone.
+    #[cfg(all(target_os = "macos", not(test)))]
+    if let Some(html) = draft.html(choice)
+        && !add_html(&objc2_app_kit::NSPasteboard::generalPasteboard(), &html)
+    {
+        log::warn!("Could not add HTML to the copied query");
     }
     let fs = workspace.app_state().fs.clone();
     cx.spawn(async move |_, _| save_choice(fs.as_ref(), choice).await.log_err())
@@ -793,6 +803,25 @@ mod tests {
 
     use super::*;
     use crate::run_query::tests::{ANSWER, QUERIES, setup, setup_in};
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn html_keeps_the_plain_text_on_the_pasteboard() {
+        use objc2_app_kit::{NSPasteboard, NSPasteboardTypeHTML, NSPasteboardTypeString};
+        let pasteboard = NSPasteboard::pasteboardWithUniqueName();
+        let text = b"a\tb";
+        let html = "<table><tr><td>a</td><td>b</td></tr></table>";
+        let plain_type = unsafe { NSPasteboardTypeString };
+        let plain = objc2_foundation::NSData::with_bytes(text);
+        assert!(pasteboard.setData_forType(Some(&plain), plain_type));
+        assert!(add_html(&pasteboard, html));
+        assert_eq!(pasteboard.dataForType(plain_type).as_deref(), Some(&*plain));
+        let rich = pasteboard.dataForType(unsafe { NSPasteboardTypeHTML });
+        assert_eq!(
+            rich.map(|data| data.to_vec()).as_deref(),
+            Some(html.as_bytes())
+        );
+    }
 
     /// The query at the cursor of `queries.kql`, as a copy writes it when no language server
     /// qualified its names.

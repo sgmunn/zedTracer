@@ -1259,7 +1259,7 @@ impl MultiWorkspace {
                 Project::remote(
                     session,
                     app_state.client.clone(),
-                    app_state.node_runtime.clone(),
+                    app_state.managed_resources.clone(),
                     app_state.user_store.clone(),
                     app_state.languages.clone(),
                     app_state.fs.clone(),
@@ -1784,7 +1784,7 @@ impl MultiWorkspace {
         let app_state = self.workspace().read(cx).app_state().clone();
         let project = Project::local(
             app_state.client.clone(),
-            app_state.node_runtime.clone(),
+            app_state.managed_resources.clone(),
             app_state.user_store.clone(),
             app_state.languages.clone(),
             app_state.fs.clone(),
@@ -2015,7 +2015,7 @@ impl MultiWorkspace {
                             let app_state = displayed_workspace.read(cx).app_state().clone();
                             let project = Project::local(
                                 app_state.client.clone(),
-                                app_state.node_runtime.clone(),
+                                app_state.managed_resources.clone(),
                                 app_state.user_store.clone(),
                                 app_state.languages.clone(),
                                 app_state.fs.clone(),
@@ -2371,7 +2371,7 @@ impl Render for MultiWorkspace {
                                   cx| {
                                 if let Some(sidebar) = &this.sidebar {
                                     let new_width = if sidebar_on_right {
-                                        window.bounds().size.width - e.event.position.x
+                                        window.viewport_size().width - e.event.position.x
                                     } else {
                                         e.event.position.x
                                     };
